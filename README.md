@@ -52,7 +52,25 @@ On Windows PowerShell, set these with `$env:MIXBENCH_API_KEY`, `$env:MIXBENCH_MO
 
 The judge grades English and code-mixed responses independently on correctness, instruction following, naturalness, and fluency, and assigns a small error taxonomy. It receives the English intent, actual prompt, expected concepts, and optional reference answer. Outputs are written to `reports/judge.json` and `reports/dashboard.html`.
 
-**Important:** LLM-judge scores are estimates, not ground truth. The mock judge is only a plumbing fixture. A reference answer and expected concepts provide grading context but do not guarantee semantic correctness. Calibrate judge scores against human ratings from language-competent reviewers before using them as research findings.
+**Important:** LLM-judge scores are estimates, not ground truth. The mock judge is only a plumbing fixture. A reference answer and expected concepts provide grading context but do not guarantee semantic correctness. Use the human calibration workflow below and language-competent reviewers before using judge scores as research findings.
+
+### Human annotation and calibration
+
+Create a review file from the model outputs:
+
+```bash
+mixbench annotation-template --results reports/results.json --output reports/reviewer-01.jsonl --annotator-id reviewer-01
+```
+
+Have each reviewer independently fill all four scores (integers 1–5) and applicable error labels for every English and mixed response. Use pseudonymous reviewer IDs. Do not include names or contact details. See [Human Evaluation Guide](docs/HUMAN_EVALUATION.md) for rating anchors and reviewer guidance.
+
+After reviewers complete their files, combine their JSONL records into one file (one record per reviewer, case, and variant), then run:
+
+```bash
+mixbench calibrate --judge-file reports/judge.json --annotations reports/all_reviewers.jsonl --output reports/calibration.json
+```
+
+The report includes judge-versus-human mean absolute error, exact and within-one agreement, quadratic-weighted Cohen's kappa, inter-annotator agreement, and error-label precision/recall/F1. Human consensus uses the median score (rounded to the nearest integer) and strict majority for error labels. Partial annotation coverage is reported explicitly; missing cases are not silently treated as agreement.
 
 ## How it works
 
@@ -116,7 +134,7 @@ reports/             Generated reports (git-ignored)
 - [x] OpenAI-compatible chat-completions adapter
 - [x] Optional LLM-as-judge and HTML dashboard
 - [ ] Native-speaker reviewed Telugu–English and Hindi–English corpus
-- [ ] Human annotation and judge calibration
+- [x] Human annotation templates and judge calibration metrics
 - [ ] Semantic and task-specific evaluation
 - [ ] German–English extension with native-speaker review
 - [ ] Model-version trend tracking
