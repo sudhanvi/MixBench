@@ -5,7 +5,7 @@ import json
 import sys
 
 from mixbench.evaluator import evaluate
-from mixbench.providers import MockProvider
+from mixbench.providers import MockProvider, OpenAICompatibleProvider
 from mixbench.reporting import write_reports
 from mixbench.schema import load_dataset
 
@@ -15,7 +15,12 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     command = subparsers.add_parser("evaluate", help="run a paired evaluation")
     command.add_argument("--dataset", required=True, help="JSONL dataset path")
-    command.add_argument("--provider", choices=("mock",), default="mock")
+    command.add_argument(
+        "--provider",
+        choices=("mock", "openai-compatible"),
+        default="mock",
+        help="model adapter to use",
+    )
     command.add_argument("--output-dir", default="reports")
     command.add_argument("--max-gap", type=float, default=None)
     return parser
@@ -28,9 +33,10 @@ def main() -> int:
         parser.error("--max-gap must be between 0 and 1")
     try:
         examples = load_dataset(args.dataset)
-        result = evaluate(examples, MockProvider(), max_gap=args.max_gap)
+        provider = MockProvider() if args.provider == "mock" else OpenAICompatibleProvider()
+        result = evaluate(examples, provider, max_gap=args.max_gap)
         paths = write_reports(result, args.output_dir)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RuntimeError) as exc:
         print(f"mixbench: error: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result["summary"], ensure_ascii=False, indent=2))
