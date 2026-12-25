@@ -44,7 +44,7 @@ def test_annotations_are_validated_and_duplicate_entries_rejected(tmp_path):
 
 def test_calibration_reports_judge_and_inter_annotator_agreement():
     annotations = [
-        annotation(score=4), annotation(reviewer="r2", score=5),
+        annotation(score=4, errors=["factual_error"]), annotation(reviewer="r2", score=5, errors=["factual_error"]),
         annotation(variant="mixed", score=3), annotation(variant="mixed", reviewer="r2", score=3),
     ]
     report = calibrate(judge_payload(), annotations)
