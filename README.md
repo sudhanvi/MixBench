@@ -23,19 +23,45 @@ pytest
 
 The command writes `reports/results.json` (case-level outputs) and `reports/summary.json` (aggregate scores).
 
+## Paired evaluation and regression gate
+
 Fail CI when the overall English-minus-code-mixed score gap exceeds 0.10:
 
 ```bash
 mixbench evaluate --dataset data/starter.jsonl --provider mock --max-gap 0.10
 ```
 
+## Optional LLM-as-judge evaluation
+
+Run the deterministic mock judge offline:
+
+```bash
+mixbench evaluate --dataset data/starter.jsonl --provider mock --judge mock
+```
+
+Run an OpenAI-compatible judge model:
+
+```bash
+export MIXBENCH_API_KEY="your-api-key"
+export MIXBENCH_MODEL="your-tested-model"
+export MIXBENCH_JUDGE_MODEL="your-judge-model"
+mixbench evaluate --dataset data/starter.jsonl --provider openai-compatible --judge llm
+```
+
+On Windows PowerShell, set these with `$env:MIXBENCH_API_KEY`, `$env:MIXBENCH_MODEL`, and `$env:MIXBENCH_JUDGE_MODEL`.
+
+The judge grades English and code-mixed responses independently on correctness, instruction following, naturalness, and fluency, and assigns a small error taxonomy. It receives the English intent, actual prompt, expected concepts, and optional reference answer. Outputs are written to `reports/judge.json` and `reports/dashboard.html`.
+
+**Important:** LLM-judge scores are estimates, not ground truth. The mock judge is only a plumbing fixture. A reference answer and expected concepts provide grading context but do not guarantee semantic correctness. Calibrate judge scores against human ratings from language-competent reviewers before using them as research findings.
+
 ## How it works
 
 1. **Paired examples** store equivalent English and code-mixed prompts, a language pair, task category, and expected concepts.
 2. **Model adapter** implements `generate(prompt) -> str`; the core does not depend on a model vendor.
-3. **Scoring** uses expected-concept coverage, a transparent lexical proxy.
-4. **Gap analysis** compares mean English and code-mixed scores overall and by language pair.
-5. **CI gate** tests the code and fails when the configured gap threshold is exceeded.
+3. **Baseline scoring** uses expected-concept coverage, a transparent lexical proxy.
+4. **Optional judge scoring** adds rubric-based estimates and error labels.
+5. **Gap analysis** compares mean English and code-mixed scores overall and by language pair.
+6. **CI gate** tests the code and fails when the configured lexical gap threshold is exceeded.
 
 ## Dataset format
 
@@ -49,11 +75,12 @@ JSONL, one object per line:
   "english_prompt": "Please explain how to save a file in Python.",
   "mixed_prompt": "Python lo file ni ela save cheyalo explain cheyyandi.",
   "expected_concepts": ["file", "save", "python"],
+  "reference_answer": "Use open() with a file mode and close the file or use a context manager.",
   "notes": "Illustrative example; native-speaker review required."
 }
 ```
 
-Required fields: `id`, `language_pair`, `task`, `english_prompt`, `mixed_prompt`, and non-empty `expected_concepts`. IDs must be unique within a dataset.
+Required fields: `id`, `language_pair`, `task`, `english_prompt`, `mixed_prompt`, and non-empty `expected_concepts`. `reference_answer` and `notes` are optional strings. IDs must be unique within a dataset.
 
 ## Metrics and limitations
 
@@ -86,9 +113,11 @@ reports/             Generated reports (git-ignored)
 - [x] Provider interface and deterministic mock provider
 - [x] CLI evaluation and JSON reports
 - [x] Unit tests and GitHub Actions CI
+- [x] OpenAI-compatible chat-completions adapter
+- [x] Optional LLM-as-judge and HTML dashboard
 - [ ] Native-speaker reviewed Telugu–English and Hindi–English corpus
-- [ ] Real model-provider integrations
-- [ ] Semantic, task-specific, and human evaluation
+- [ ] Human annotation and judge calibration
+- [ ] Semantic and task-specific evaluation
 - [ ] German–English extension with native-speaker review
 - [ ] Model-version trend tracking
 
@@ -99,6 +128,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and [Dataset Guidelines](docs/DATASET_GU
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
 ## Run against a real model
 
 MixBench includes an OpenAI-compatible chat-completions adapter. It can be used with OpenAI or another service exposing the same endpoint shape.
@@ -106,7 +136,6 @@ MixBench includes an OpenAI-compatible chat-completions adapter. It can be used 
 Set the configuration in your shell (do not commit credentials):
 
 ```bash
-# macOS/Linux
 export MIXBENCH_API_KEY="your-api-key"
 export MIXBENCH_MODEL="your-model-id"
 # Optional for compatible gateways:
@@ -121,11 +150,4 @@ mixbench evaluate --dataset data/starter.jsonl --provider openai-compatible
 
 Optional `MIXBENCH_TIMEOUT` sets the request timeout in seconds (default: 60). The adapter sends one user message per prompt with temperature 0. The same model and settings are used for both sides of each pair. API calls may incur charges; check your provider's pricing before running larger datasets.
 
-The current score remains expected-concept lexical coverage. A live model run makes the generated answers real, but does **not** make this metric semantic or human-validated. Compare outputs in `reports/results.json` and review failures manually.
-
-## Model-provider roadmap
-
-- [x] OpenAI-compatible chat-completions adapter (environment-based credentials)
-- [ ] Semantic judge with a calibrated rubric and judge-agreement checks
-- [ ] Human annotation workflow and adjudication
-- [ ] Provider/model metadata and repeated-run variance analysis
+The current baseline score remains expected-concept lexical coverage. A live model run makes the generated answers real, but does **not** make this metric semantic or human-validated. Review failures manually.
