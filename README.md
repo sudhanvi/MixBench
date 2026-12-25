@@ -99,3 +99,33 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and [Dataset Guidelines](docs/DATASET_GU
 ## License
 
 MIT. See [LICENSE](LICENSE).
+## Run against a real model
+
+MixBench includes an OpenAI-compatible chat-completions adapter. It can be used with OpenAI or another service exposing the same endpoint shape.
+
+Set the configuration in your shell (do not commit credentials):
+
+```bash
+# macOS/Linux
+export MIXBENCH_API_KEY="your-api-key"
+export MIXBENCH_MODEL="your-model-id"
+# Optional for compatible gateways:
+export MIXBENCH_BASE_URL="https://api.openai.com/v1"
+
+# Windows PowerShell
+$env:MIXBENCH_API_KEY = "your-api-key"
+$env:MIXBENCH_MODEL = "your-model-id"
+
+mixbench evaluate --dataset data/starter.jsonl --provider openai-compatible
+```
+
+Optional `MIXBENCH_TIMEOUT` sets the request timeout in seconds (default: 60). The adapter sends one user message per prompt with temperature 0. The same model and settings are used for both sides of each pair. API calls may incur charges; check your provider's pricing before running larger datasets.
+
+The current score remains expected-concept lexical coverage. A live model run makes the generated answers real, but does **not** make this metric semantic or human-validated. Compare outputs in `reports/results.json` and review failures manually.
+
+## Model-provider roadmap
+
+- [x] OpenAI-compatible chat-completions adapter (environment-based credentials)
+- [ ] Semantic judge with a calibrated rubric and judge-agreement checks
+- [ ] Human annotation workflow and adjudication
+- [ ] Provider/model metadata and repeated-run variance analysis
