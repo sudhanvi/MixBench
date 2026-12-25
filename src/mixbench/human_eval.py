@@ -158,12 +158,30 @@ def calibrate(judge_payload: dict[str, Any], annotations: list[dict[str, Any]]) 
             for dimension in DIMENSIONS
         }
 
-    per_dimension = {}
-    for dimension in DIMENSIONS:
-        per_dimension[dimension] = _agreement(
-            [judge_by_key[key]["scores"][dimension] for key in grouped],
-            [consensus[key][dimension] for key in grouped],
-        )
+    def metrics_for(keys: list[tuple[str, str]]) -> dict[str, Any]:
+        return {
+            dimension: _agreement(
+                [judge_by_key[key]["scores"][dimension] for key in keys],
+                [consensus[key][dimension] for key in keys],
+            )
+            for dimension in DIMENSIONS
+        }
+
+    all_keys = list(grouped)
+    per_dimension = metrics_for(all_keys)
+    by_variant = {
+        variant: metrics_for([key for key in all_keys if key[1] == variant])
+        for variant in ("english", "mixed")
+        if any(key[1] == variant for key in all_keys)
+    }
+    language_groups: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for key in all_keys:
+        if key[1] == "mixed":
+            language_groups[judge_by_key[key].get("group", "unknown")].append(key)
+    by_language_pair = {
+        language_pair: metrics_for(keys)
+        for language_pair, keys in sorted(language_groups.items())
+    }
 
     reviewer_ids = sorted({row["annotator_id"] for row in annotations})
     reviewer_agreement = {}
@@ -210,6 +228,8 @@ def calibrate(judge_payload: dict[str, Any], annotations: list[dict[str, Any]]) 
             "error_consensus": "strict majority of reviewers", "human_validated": True,
         },
         "judge_vs_human": per_dimension,
+        "by_variant": by_variant,
+        "by_language_pair": by_language_pair,
         "inter_annotator": reviewer_agreement,
         "error_label_agreement": {
             "true_positive": true_positive, "false_positive": false_positive,
