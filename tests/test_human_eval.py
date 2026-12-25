@@ -51,6 +51,8 @@ def test_calibration_reports_judge_and_inter_annotator_agreement():
     assert report["calibration"]["matched_items"] == 2
     assert report["judge_vs_human"]["correctness"]["mae"] == 0.0
     assert report["inter_annotator"]["correctness"]["reviewer_pairs"] == 1
+    assert report["by_variant"]["mixed"]["correctness"]["n"] == 1
+    assert report["by_language_pair"]["unknown"]["correctness"]["n"] == 1
     assert report["error_label_agreement"]["precision"] == 1.0
 
 
