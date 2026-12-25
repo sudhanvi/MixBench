@@ -10,6 +10,7 @@ import sys
 
 from mixbench.dashboard import write_dashboard
 from mixbench.evaluator import evaluate
+from mixbench.human_eval import calibrate, load_annotations, write_annotation_template, write_calibration_report
 from mixbench.judge import MockJudge, judge_results, run_record
 from mixbench.providers import MockProvider, OpenAICompatibleProvider
 from mixbench.reporting import write_reports
@@ -30,12 +31,44 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("--output-dir", default="reports")
     command.add_argument("--max-gap", type=float, default=None)
     command.add_argument("--judge", choices=("none", "mock", "llm"), default="none")
+
+    template = subparsers.add_parser("annotation-template", help="create a human review JSONL template")
+    template.add_argument("--results", required=True, help="path to reports/results.json")
+    template.add_argument("--output", default="reports/annotations.jsonl")
+    template.add_argument("--annotator-id", required=True, help="pseudonymous reviewer identifier")
+
+    calibration = subparsers.add_parser("calibrate", help="compare LLM judge scores with human ratings")
+    calibration.add_argument("--judge-file", required=True, help="path to reports/judge.json")
+    calibration.add_argument("--annotations", required=True, help="completed human annotation JSONL")
+    calibration.add_argument("--output", default="reports/calibration.json")
     return parser
 
 
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    if args.command == "annotation-template":
+        try:
+            path = write_annotation_template(args.results, args.output, args.annotator_id)
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"mixbench: error: {exc}", file=sys.stderr)
+            return 2
+        print(f"Wrote {path}; complete the ratings before running calibrate.")
+        return 0
+
+    if args.command == "calibrate":
+        try:
+            judge_payload = json.loads(Path(args.judge_file).read_text(encoding="utf-8"))
+            annotations = load_annotations(args.annotations)
+            report = calibrate(judge_payload, annotations)
+            path = write_calibration_report(report, args.output)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"mixbench: error: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print(f"Wrote {path}")
+        return 0
+
     if args.max_gap is not None and not 0 <= args.max_gap <= 1:
         parser.error("--max-gap must be between 0 and 1")
     try:
