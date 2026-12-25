@@ -18,6 +18,7 @@ class PairedExample:
     mixed_prompt: str
     expected_concepts: tuple[str, ...]
     notes: str = ""
+    reference_answer: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, object], line_number: int = 0) -> "PairedExample":
@@ -40,6 +41,10 @@ class PairedExample:
         if not isinstance(notes, str):
             raise ValueError(f"Line {line_number}: notes must be a string")
 
+        reference = data.get("reference_answer", "")
+        if not isinstance(reference, str):
+            raise ValueError(f"Line {line_number}: reference_answer must be a string")
+
         return cls(
             id=str(data["id"]),
             language_pair=str(data["language_pair"]),
@@ -48,6 +53,7 @@ class PairedExample:
             mixed_prompt=str(data["mixed_prompt"]),
             expected_concepts=tuple(item.strip() for item in concepts),
             notes=notes,
+            reference_answer=reference,
         )
 
 
