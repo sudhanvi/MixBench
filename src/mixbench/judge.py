@@ -82,6 +82,7 @@ def judge_results(rows: list[dict], judge: ModelProvider) -> list[dict]:
             verdicts.append(
                 {
                     "id": row["id"],
+                    "variant": variant,
                     "group": "english" if variant == "english" else row["language_pair"],
                     **parse_verdict(judge.generate(prompt)),
                 }
