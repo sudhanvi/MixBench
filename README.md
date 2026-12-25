@@ -70,7 +70,7 @@ After reviewers complete their files, combine their JSONL records into one file 
 mixbench calibrate --judge-file reports/judge.json --annotations reports/all_reviewers.jsonl --output reports/calibration.json
 ```
 
-The report includes judge-versus-human mean absolute error, exact and within-one agreement, quadratic-weighted Cohen's kappa, inter-annotator agreement, and error-label precision/recall/F1. Human consensus uses the median score (rounded to the nearest integer) and strict majority for error labels. Partial annotation coverage is reported explicitly; missing cases are not silently treated as agreement.
+The report includes judge-versus-human mean absolute error, exact and within-one agreement, quadratic-weighted Cohen's kappa, breakdowns by prompt variant and language pair, inter-annotator agreement, and error-label precision/recall/F1. Human consensus uses the median score (rounded to the nearest integer) and strict majority for error labels. Partial annotation coverage is reported explicitly; missing cases are not silently treated as agreement.
 
 ## How it works
 
