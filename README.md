@@ -6,8 +6,6 @@ MixBench evaluates whether an AI assistant responds consistently when a user swi
 
 The initial focus is **Telugu–English** and **Hindi–English**. The core is provider-independent: use the deterministic mock adapter locally, or implement the small provider protocol for your model/API.
 
-> **Research note:** The bundled examples are illustrative engineering fixtures, not a representative or validated benchmark. Have native speakers review data before drawing research conclusions.
-
 ## Quick start
 
 Requires Python 3.10+.
